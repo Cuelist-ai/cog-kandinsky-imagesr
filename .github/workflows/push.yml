@@ -1,0 +1,36 @@
+# Builds the model and pushes it to Replicate. Run it by hand from the
+# repo's Actions tab ("Push to Replicate" > Run workflow).
+#
+# Needs, in the repo's Settings > Secrets and variables > Actions:
+#   secret   REPLICATE_API_TOKEN  a Replicate API token
+#   variable REPLICATE_MODEL      owner/name of the model on Replicate,
+#                                 e.g. cuelist/kandinsky-imagesr-2
+name: Push to Replicate
+
+on:
+  workflow_dispatch:
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # The image is about 15 GB (CUDA, torch, and the baked weights);
+      # a stock runner has less free disk than that.
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+          docker-images: false
+          large-packages: true
+          swap-storage: true
+
+      - uses: actions/checkout@v4
+
+      - name: Set up Cog
+        uses: replicate/setup-cog@v2
+        with:
+          token: ${{ secrets.REPLICATE_API_TOKEN }}
+
+      - name: Push to Replicate
+        run: cog push r8.im/${{ vars.REPLICATE_MODEL }}

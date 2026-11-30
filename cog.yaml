@@ -1,0 +1,26 @@
+# Kandinsky ImageSR 2.0 on Replicate, packaged for Cuelist (Nov 2026).
+#
+# The weights (about 7 GB) are downloaded at BUILD time and baked into
+# the image, so a cold boot only loads them from local disk instead of
+# fetching them from Hugging Face every time.
+#
+# Versions are pinned so a rebuild produces the same model:
+#   code:    kandinskylab/kandinsky-image-sr @ 2f1c5b2 (v1.1.1)
+#   weights: kandinskylab/Kandinsky-ImageSR-2.0 @ 44f9514 (the revision
+#            the official Hugging Face Space uses)
+build:
+  gpu: true
+  cuda: "12.8"
+  python_version: "3.12"
+  run:
+    # torch from the CUDA 12.8 wheel index, inside the range the
+    # official Space supports (>=2.10,<2.14).
+    - pip install --no-cache-dir "torch>=2.10,<2.14" --index-url https://download.pytorch.org/whl/cu128
+    - pip install --no-cache-dir "git+https://github.com/kandinskylab/kandinsky-image-sr.git@2f1c5b2202d4e8381a6a12e1c5fa1f8601924d20"
+    - >-
+      python -c "from huggingface_hub import snapshot_download;
+      snapshot_download('kandinskylab/Kandinsky-ImageSR-2.0',
+      revision='44f95143faaac940723baba66e82ad01e8f0cba7',
+      local_dir='/weights/kandinsky-imagesr',
+      allow_patterns=['model_index.json', 'transformer/*.json', 'transformer/*.safetensors', 'vae/*'])"
+predict: "predict.py:Predictor"
